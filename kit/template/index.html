@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/lib/gsap.min.js"></script>
+    <script type="importmap">
+      { "imports": { "three": "./assets/lib/three.module.js", "three/addons/": "./assets/lib/addons/" } }
+    </script>
+    <style>
+      @font-face { font-family: "CanonSong"; src: url("assets/fonts/songti-sub.woff2") format("woff2"); font-weight: 400; }
+      @font-face { font-family: "CanonSongLight"; src: url("assets/fonts/songti-light-sub.woff2") format("woff2"); font-weight: 300; }
+      @font-face { font-family: "CanonDigits"; src: url("assets/fonts/digits-bold.woff2") format("woff2"); font-weight: 700; }
+      :root { --ink: #d9d4cc; --ground: #000; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: "CanonSong", serif; }
+      #stage { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+      #shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,8,8,0.6) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 78%, rgba(8,8,8,0.72) 100%); pointer-events: none; z-index: 2; }
+      #hud { position: absolute; inset: 0; z-index: 3; color: var(--ink); pointer-events: none; }
+      #composer { position: absolute; left: 64px; top: 52px; font-size: 26px; letter-spacing: 0.12em; opacity: 0.72; }
+      #title { position: absolute; left: 64px; bottom: 56px; display: flex; align-items: baseline; gap: 22px; }
+      #title b { font-weight: 400; font-size: 48px; letter-spacing: 0.04em; }
+      #title span { font-size: 28px; letter-spacing: 0.06em; opacity: 0.8; }
+      #endcard { position: absolute; left: 0; right: 0; top: 330px; text-align: center; color: #e6e1d8; z-index: 4; }
+      #endcard .t1 { font-size: 104px; letter-spacing: 0.06em; }
+      #endcard .t2 { margin-top: 26px; font-size: 34px; letter-spacing: 0.1em; opacity: 0.85; }
+      #endcard .t3 { margin-top: 22px; font-size: 30px; letter-spacing: 0.1em; opacity: 0.6; }
+      #endcard .t4 { margin-top: 18px; font-size: 22px; letter-spacing: 0.12em; opacity: 0.45; }
+      #black { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="317.6" data-fps="30" data-width="1920" data-height="1080">
+      <canvas id="stage" class="clip" width="1920" height="1080" data-start="0" data-duration="317.6" data-track-index="0" data-track-kind="graphics" data-layout-allow-overflow></canvas>
+      <div id="shade" class="clip" data-start="0" data-duration="317.6" data-track-index="1" data-track-kind="graphics"></div>
+      <div id="hud" class="clip" data-start="0" data-duration="317.6" data-track-index="2" data-track-kind="graphics">
+        <div id="hudInner">
+          <div id="composer">帕赫贝尔 · PACHELBEL</div>
+          <div id="title"><b>卡农</b><span>Variations on the Kanon</span></div>
+        </div>
+      </div>
+      <div id="endcard" class="clip" data-start="309" data-duration="8.6" data-track-index="3" data-track-kind="graphics">
+        <div id="endInner">
+          <div class="t1">卡农</div>
+          <div class="t2">帕赫贝尔 · PACHELBEL</div>
+          <div class="t3">五线谱 × 简谱</div>
+          <div class="t4">固定唱名 1=C</div>
+        </div>
+      </div>
+      <div id="black" class="clip" data-start="0" data-duration="317.6" data-track-index="4" data-track-kind="graphics"><div id="blackInner" style="position:absolute;inset:0;background:#000"></div></div>
+      <audio id="music" src="assets/audio/canon.m4a" data-start="0" data-duration="317.6" data-track-index="5" data-volume="1"></audio>
+    </div>
+    <script>
+      // three.js 场景由 src/main.js 构建；这里同步登记准备完成的 promise 和暂停时间轴
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["canon-scene"] = new Promise((resolve) => { window.__cgResolve = resolve; });
+      const D = 317.6;
+      const draw = (t) => { window.__cgTime = t; if (window.CG) window.CG.render(t); };
+      const tl = gsap.timeline({ paused: true, onUpdate: () => draw(tl.time()) });
+      // 黑场：开场淡入，片尾淡出
+      tl.fromTo("#blackInner", { opacity: 1 }, { opacity: 0, duration: 2.6, ease: "power1.inOut" }, 0.2);
+      tl.to("#blackInner", { opacity: 1, duration: 1.4, ease: "power1.in" }, D - 1.5);
+      // 角标在片尾让位给居中标题
+      tl.fromTo("#hudInner", { opacity: 1 }, { opacity: 0.12, duration: 2.0, ease: "power1.inOut" }, 309.5);
+      tl.fromTo("#endInner", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 2.4, ease: "power2.out" }, 310.2);
+      tl.set({}, {}, D);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      window.addEventListener("hf-seek", (e) => draw(e.detail.time));
+    </script>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
